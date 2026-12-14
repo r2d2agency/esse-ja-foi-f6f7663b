@@ -1,3 +1,4 @@
+import { lerEntrada } from '@/lib/entrada-veiculo';
 import { medirVenda, useMedirEntrada } from '@/lib/funil-vendedor';
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
@@ -246,6 +247,7 @@ function CadastrarVeiculo() {
   ].filter(Boolean) as string[];
 
   const set = (patch: Partial<Estado>) => setForm((f) => ({ ...f, ...patch }));
+  const podeSincronizar = Boolean(form.cor.trim() && form.renavam.trim() && form.placa.replace(/[^A-Z0-9]/g, '').length === 7);
   const montarPayloadVeiculo = (status: string) => ({
     id: idExistente,
     perfilId: user?.id || '',
@@ -280,6 +282,10 @@ function CadastrarVeiculo() {
     let veiculo = search.id ? lista.find((v: any) => v.id === search.id) : undefined;
 
     const placaInicial = !hidratado.current && sessionStorage.getItem('ejf_placa');
+    const entrada = !search.id && placaInicial ? lerEntrada(placaInicial) : null;
+    const preco: Partial<Estado> = entrada?.minimo
+      ? { temMinimo: 'Sim', valorMinimo: entrada.minimo } : {};
+    if (entrada) sessionStorage.removeItem('ejf_entrada');
     const bruto = localStorage.getItem(DRAFT_KEY);
     let draftLocal: (Partial<Estado> & { placa?: string }) | null = null;
     if (bruto) {
@@ -325,6 +331,7 @@ function CadastrarVeiculo() {
           uf: veiculo.uf || obs.uf || '',
           crlv: veiculo.documento_crlv_url || obs.crlv || null,
           fotos: fotosMap,
+          ...preco,
         });
         setIdExistente(veiculo.id);
         setBuscaFeita(true);
@@ -336,7 +343,13 @@ function CadastrarVeiculo() {
     }
 
     if (draftLocal) {
-      setForm({ ...INICIAL, ...draftLocal });
+      const rascunho = { ...INICIAL, ...entrada?.dados, ...draftLocal, ...preco };
+      setForm(rascunho);
+      if (rascunho.marca && rascunho.modelo) {
+        const {marca, modelo, anoModelo, anoFabricacao} = rascunho;
+        setBuscaFeita(true);
+        setVeiculoEncontrado({marca, modelo, versao: '', ano: anoModelo || anoFabricacao});
+      }
     } else {
       const placa = sessionStorage.getItem('ejf_placa');
       if (placa) setForm((f) => ({ ...f, placa: maskPlaca(placa) }));
@@ -376,7 +389,7 @@ function CadastrarVeiculo() {
 
   // Sincroniza o rascunho inteiro com o banco para não perder dados entre etapas.
   useEffect(() => {
-    if (!hidratado.current || !user?.id) return;
+    if (!hidratado.current || !user?.id || !podeSincronizar || enviado) return;
     
     const sincronizarComBanco = async () => {
       try {
@@ -398,7 +411,7 @@ function CadastrarVeiculo() {
 
     const t = setTimeout(sincronizarComBanco, 1000);
     return () => clearTimeout(t);
-  }, [form, idExistente, user?.id]);
+  }, [form, idExistente, user?.id, podeSincronizar, enviado]);
 
   const buscarPlaca = async () => {
     if (soDigitos(form.placa).length + form.placa.replace(/[^A-Z]/g, '').length < 7) {
@@ -453,7 +466,7 @@ function CadastrarVeiculo() {
     window.scrollTo(0, 0);
 
     // Mantemos o salvamento em background para a transição de etapa ficar imediata.
-    if (user?.id) {
+    if (user?.id && podeSincronizar) {
       void salvarVeiculo({
         data: montarPayloadVeiculo('RASCUNHO'),
       })
@@ -469,7 +482,12 @@ function CadastrarVeiculo() {
 
   const salvarESair = async () => {
     try {
-      // Força um salvamento final no banco antes de sair
+      if (!podeSincronizar) {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
+        toast.info('Rascunho salvo neste navegador. Volte a Cadastrar veículo para continuar.');
+        navigate({ to: '/vendedor' });
+        return;
+      }
       if (user?.id) {
         await salvarVeiculo({
           data: montarPayloadVeiculo('RASCUNHO'),
@@ -477,7 +495,8 @@ function CadastrarVeiculo() {
       }
       localStorage.setItem(DRAFT_KEY, JSON.stringify(form));
     } catch (e) {
-      console.warn("Não foi possível salvar rascunho completo ao sair.");
+      toast.error('Não foi possível salvar o rascunho completo. Confira os dados e tente novamente.');
+      return;
     }
     toast.success('Rascunho salvo com sucesso.');
     navigate({ to: '/vendedor/veiculos' });
@@ -592,15 +611,20 @@ function CadastrarVeiculo() {
                 <Label className="text-xs font-black text-slate-400 uppercase tracking-widest">Placa do Veículo</Label>
                 <Input
                   value={form.placa}
-                  onChange={(e) => { sessionStorage.removeItem('ejf_placa'); set({ placa: maskPlaca(e.target.value) }); setBuscaFeita(false); }}
+                  onChange={(e) => { sessionStorage.removeItem('ejf_placa');
+                    setVeiculoEncontrado(null);
+                    set({ placa: maskPlaca(e.target.value), ...(veiculoEncontrado ? {marca:'',modelo:'',cor:'',anoModelo:'',anoFabricacao:'',combustivel:'',cambio:'',renavam:'',valorMinimo:'',temMinimo:'Não'} : {}) });
+                    setBuscaFeita(false); }}
                   placeholder="ABC1D23"
                   aria-label="Placa"
                   className="h-14 w-full rounded-xl text-2xl font-black uppercase tracking-[0.2em] text-center"
                 />
               </div>
 
-              <Button onClick={buscarPlaca} disabled={buscando} className="h-16 w-full rounded-2xl bg-teal-800 text-lg font-black text-white hover:bg-teal-900 shadow-lg shadow-teal-900/20">
-                {buscando ? <Loader2 className="h-6 w-6 animate-spin" /> : <><Search className="mr-2 h-5 w-5" /> Buscar e Continuar</>}
+              {veiculoEncontrado && <p className="text-sm font-bold text-teal-800">{veiculoEncontrado.marca} {veiculoEncontrado.modelo} · {veiculoEncontrado.ano}</p>}
+              {form.valorMinimo && form.temMinimo === 'Sim' && <p className="text-sm text-slate-600">Mínimo privado: {form.valorMinimo}. Você pode ajustar na etapa Valor.</p>}
+              <Button onClick={veiculoEncontrado ? avancar : buscarPlaca} disabled={buscando} className="h-16 w-full rounded-2xl bg-teal-800 text-lg font-black text-white hover:bg-teal-900 shadow-lg shadow-teal-900/20">
+                {buscando ? <Loader2 className="h-6 w-6 animate-spin" /> : veiculoEncontrado ? 'Confirmar e continuar' : <><Search className="mr-2 h-5 w-5" /> Buscar e Continuar</>}
               </Button>
             </div>
 
@@ -934,7 +958,7 @@ function CadastrarVeiculo() {
             <div className="rounded-2xl bg-slate-50 p-5">
               <p className="font-bold text-slate-900">Como funciona o valor?</p>
               <p className="mt-2 text-sm text-slate-500">
-                Após a análise e vistoria, nossa equipe poderá recomendar uma faixa de preço para o veículo.
+                Após a análise dos documentos, nossa equipe poderá recomendar uma faixa de preço para o veículo.
                 Antes de qualquer anúncio, você poderá revisar e aceitar as condições.
               </p>
             </div>
@@ -1040,7 +1064,7 @@ function CadastrarVeiculo() {
 
         {/* NAVEGAÇÃO */}
         <div className="flex flex-col gap-3 border-t border-slate-100 pt-6 md:flex-row md:items-center">
-          {step < 7 ? (
+          {step === 1 ? null : step < 7 ? (
             <Button onClick={avancar} className="h-14 w-full rounded-2xl bg-teal-900 text-lg font-black text-white hover:bg-teal-800 md:flex-1">
               Continuar <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
@@ -1065,7 +1089,7 @@ function CadastrarVeiculo() {
 
         {salvoEm && (
           <p className="flex items-center gap-1.5 text-xs text-slate-400">
-            <Check className="h-3 w-3" /> Alterações salvas às {salvoEm}
+            <Check className="h-3 w-3" /> Rascunho neste navegador às {salvoEm}
           </p>
         )}
       </div>

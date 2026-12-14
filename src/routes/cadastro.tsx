@@ -11,7 +11,6 @@ import { formatPhone } from "@/lib/utils";
 import { normalizePlaca } from "@/lib/validators";
 import { LogoEsf } from "@/components/shared/LogoEsf";
 import { medirVenda, useMedirEntrada } from "@/lib/funil-vendedor";
-import heroCar from "@/assets/hero-car.jpg";
 
 export const Route = createFileRoute("/cadastro")({
   head: () => ({
@@ -203,7 +202,11 @@ function CriarConta() {
       </div>
 
       <div className="relative hidden lg:block">
-        <img src={heroCar} alt="Carro em avaliação" className="h-full w-full object-cover" />
+        <img
+          src="/vendedora.webp"
+          alt="Motorista ao lado do carro"
+          className="h-full w-full object-cover"
+        />
         <div className="absolute inset-0 bg-slate-950/45" />
         <div className="absolute bottom-14 left-12 right-12 text-white">
           <p className="text-2xl font-black leading-tight">

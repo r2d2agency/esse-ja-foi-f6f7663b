@@ -1,6 +1,9 @@
+import { guardarEntrada, type EntradaVeiculo } from "@/lib/entrada-veiculo";
+import { identificarPlacaFn } from "@/lib/consulta-veicular.functions";
+import { maskMoeda } from "@/lib/brasil";
 import { medirVenda } from "@/lib/funil-vendedor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import { normalizePlaca, isValidPlaca } from "@/lib/validators";
 import {
@@ -17,7 +20,12 @@ import {
   Car,
   CheckCircle2,
   ArrowRight,
-  Check,
+  Loader2,
+  LockKeyhole,
+  MessagesSquare,
+  Camera,
+  FileCheck,
+  Handshake,
   X,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -43,8 +51,8 @@ export const Route = createFileRoute("/")({
       cfg?.seo_titulo_site?.trim() || "Esse Já Foi — Receba propostas para vender seu carro";
     const descricao =
       cfg?.seo_descricao_site?.trim() ||
-      "Cadastre seu carro uma vez, compare as ofertas de lojas verificadas e decida se quer vender.";
-    const imagem = cfg?.seo_imagem_og_url?.trim() || `${DOMINIO}/civic.webp`;
+      "Cadastre seu carro uma vez, compare as ofertas de lojas cadastradas e decida se quer vender.";
+    const imagem = cfg?.seo_imagem_og_url?.trim() || `${DOMINIO}/vendedora.webp`;
 
     return {
       meta: [
@@ -111,7 +119,7 @@ export const Route = createFileRoute("/")({
 const FAQ = [
   {
     pergunta: "Quem pode fazer uma oferta pelo meu carro?",
-    resposta: "Lojas e compradores profissionais verificados que tenham interesse no seu veículo.",
+    resposta: "Lojistas cadastrados que tenham interesse no seu veículo.",
   },
   {
     pergunta: "O que preciso para começar?",
@@ -137,26 +145,64 @@ const FAQ = [
 const vantagens = [
   {
     Icon: Store,
-    title: "Sem ir de loja em loja",
-    text: "Cadastre o carro uma vez para apresentá-lo a diferentes compradores.",
+    t: "Direto para as lojas",
+    d: "Apresente seu carro a vários lojistas com um único cadastro.",
   },
   {
-    Icon: ArrowLeftRight,
-    title: "Compare as ofertas",
-    text: "Veja os valores que cada loja oferece no mesmo painel.",
+    Icon: LockKeyhole,
+    t: "Seu mínimo é privado",
+    d: "A equipe usa esse valor na análise. Os lojistas não veem o seu limite.",
   },
   {
-    Icon: ShieldCheck,
-    title: "Você decide se vende",
-    text: "Só aceite uma proposta se ela fizer sentido para você.",
+    Icon: MessagesSquare,
+    t: "Menos conversas soltas",
+    d: "Veja as ofertas juntas no painel, sem divulgar seu telefone em classificados.",
   },
 ];
-
+const passos = [
+  {
+    Icon: Camera,
+    t: "Cadastre seu carro",
+    d: "Informe a placa, crie seu acesso e adicione fotos e detalhes do carro.",
+  },
+  {
+    Icon: FileCheck,
+    t: "Envie seus documentos",
+    d: "Nossa equipe confere a documentação e avalia o preço antes de apresentar o veículo às lojas.",
+  },
+  {
+    Icon: Handshake,
+    t: "Escolha a proposta",
+    d: "Compare os valores no painel e aceite apenas se fizer sentido para você.",
+  },
+];
 function LandingPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [placa, setPlaca] = useState("");
   const [erro, setErro] = useState(false);
+  const [minimo, setMinimo] = useState("");
+  const [dados, setDados] = useState<EntradaVeiculo["dados"]>();
+  useEffect(() => {
+    if (!isValidPlaca(placa)) return;
+    let ativo = true;
+    const limite = setTimeout(() => {
+      ativo = false;
+      setDados(null);
+    }, 10000);
+    const timer = setTimeout(async () => {
+      const resposta = await identificarPlacaFn({ data: { placa } }).catch(() => null);
+      if (ativo) {
+        clearTimeout(limite);
+        setDados(resposta);
+      }
+    }, 450);
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+      clearTimeout(limite);
+    };
+  }, [placa]);
   const [menu, setMenu] = useState(false);
   return (
     <div className="bg-white text-[#071637]">
@@ -198,147 +244,251 @@ function LandingPage() {
         </button>
       </nav>
       <main>
-        <section id="inicio" className="overflow-hidden bg-[#03112a] text-white">
-          <div className="mx-auto grid max-w-[1480px] items-center px-[4%] pb-9 lg:grid-cols-2 lg:pb-0">
-            <div className="relative z-[1] mx-auto max-w-2xl pt-5 lg:py-16">
-              <h1 className="text-[clamp(1.75rem,8.4vw,3.9rem)] font-extrabold leading-[1.07] tracking-[-0.045em] lg:text-[min(4.45vw,4.15rem)]">
-                Faça as lojas
-                <br /> disputarem a compra <br />
-                <span className="text-[#00f0c7]">do seu carro.</span>
+        <section id="inicio" className="bg-[#051933] text-white">
+          <div className="mx-auto grid max-w-[1480px] items-stretch lg:grid-cols-2">
+            <div className="self-center px-[5%] py-5 md:py-12 lg:px-[9%] xl:py-16">
+              <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-[.14em] text-[#60efd8]">
+                <Store size={18} /> Venda direta para lojistas
+              </p>
+              <h1 className="text-[clamp(2.15rem,5vw,4.6rem)] font-extrabold leading-[1.04] tracking-[-.05em]">
+                Seu carro, direto
+                <br />
+                para <span className="text-[#43efce]">quem compra.</span>
               </h1>
-              <p className="mt-4 max-w-xl text-base md:text-lg leading-snug text-slate-100 xl:text-2xl">
-                Cadastre uma vez, receba ofertas de compradores verificados e escolha a melhor
-                proposta.
+              <p className="mt-3 max-w-lg text-base leading-snug text-slate-200 xl:text-xl">
+                Defina seu preço e receba ofertas de lojistas cadastrados, sem anunciar em
+                classificados.
               </p>
               <form
-                className="mt-5 lg:mr-8"
+                className="mt-4 max-w-xl rounded-3xl bg-white p-4 text-[#071637] sm:p-6"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!isValidPlaca(placa)) {
                     setErro(true);
                     return;
                   }
-                  sessionStorage.setItem("ejf_placa", placa);
+                  if (dados === undefined) return;
+                  guardarEntrada({ placa, minimo, dados });
                   medirVenda("placa_informada");
                   navigate({ to: user?.role === "vendedor" ? "/vendedor/cadastrar" : "/cadastro" });
                 }}
               >
-                <div className="flex flex-col gap-2 sm:flex-row sm:gap-0 sm:rounded-2xl sm:bg-white">
-                  <label className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl bg-white px-5 text-[#071637] focus-within:ring-2 focus-within:ring-teal-400">
-                    <Car className="shrink-0" />
-                    <input
-                      aria-label="Placa do veículo"
-                      aria-invalid={erro}
-                      placeholder="Digite a placa"
-                      value={placa}
-                      onChange={(e) => {
-                        setPlaca(normalizePlaca(e.target.value).slice(0, 7));
+                <label htmlFor="placa" className="font-bold">
+                  Qual é a placa do seu carro?
+                </label>
+                <div className="mt-2 flex items-center gap-3 rounded-xl border border-slate-300 px-4 focus-within:ring-2 focus-within:ring-teal-500">
+                  <Car className="shrink-0 text-teal-700" />
+                  <input
+                    id="placa"
+                    className="h-14 w-full min-w-0 text-xl font-bold tracking-widest outline-none"
+                    autoComplete="off"
+                    placeholder="ABC1D23"
+                    value={placa}
+                    aria-invalid={erro}
+                    onBlur={() => setErro(!!placa && !isValidPlaca(placa))}
+                    onChange={(e) => {
+                      const proxima = normalizePlaca(e.target.value).slice(0, 7);
+                      if (proxima !== placa) {
+                        setDados(undefined);
+                        setMinimo("");
+                        setPlaca(proxima);
+                      }
+                      setErro(false);
+                    }}
+                  />
+                  {placa && (
+                    <button
+                      type="button"
+                      aria-label="Limpar placa"
+                      onClick={() => {
+                        setPlaca("");
+                        setMinimo("");
+                        setDados(undefined);
                         setErro(false);
                       }}
-                      className="h-14 min-w-0 flex-1 text-lg outline-none xl:h-16"
-                    />
-                  </label>
-                  <button className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-[#00f0c7] px-5 font-extrabold text-[#03112a] hover:bg-teal-300 xl:h-16 xl:text-xl">
-                    Receber propostas <ArrowRight />
-                  </button>
+                    >
+                      <X size={18} />
+                    </button>
+                  )}
                 </div>
                 {erro && (
-                  <p role="alert" className="mt-2">
-                    Confira a placa. Use ABC1234 ou ABC1D23.
+                  <p role="alert" className="mt-2 text-sm text-red-700">
+                    Use uma placa como ABC1234 ou ABC1D23.
                   </p>
                 )}
-              </form>
-              <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold xl:text-base">
-                {["Sem compromisso de venda", "Tudo pelo celular"].map((t) => (
-                  <span key={t} className="flex items-center gap-1">
-                    <Check className="text-[#00f0c7]" size={19} />
-                    {t}
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div className="mx-auto flex w-full max-w-2xl flex-col-reverse lg:block lg:py-10">
-              <img
-                src="/civic.webp"
-                alt="Honda Civic prata"
-                width="1536"
-                height="1024"
-                fetchPriority="high"
-                className="w-full [mask-image:radial-gradient(ellipse_68%_64%,black_65%,transparent_100%)]"
-              />
-              <div className="relative mx-auto mt-5 w-full max-w-lg rounded-2xl bg-white p-3 lg:-mt-[9%] lg:p-4 text-[#071637] shadow-xl lg:mr-0">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
-                  <strong className="text-base xl:text-xl">Propostas recebidas</strong>
-                  <small className="text-slate-600">Exemplo ilustrativo</small>
+                <div aria-live="polite">
+                  {isValidPlaca(placa) ? (
+                    dados === undefined ? (
+                      <p className="mt-3 flex gap-2">
+                        <Loader2 className="animate-spin" /> Identificando o veículo…
+                      </p>
+                    ) : (
+                      <>
+                        {dados ? (
+                          <div className="my-4 rounded-xl bg-teal-50 p-3 text-teal-950">
+                            <strong className="flex items-center gap-2">
+                              <CheckCircle2 size={18} />
+                              {dados.marca} {dados.modelo}
+                            </strong>
+                            <p className="text-sm">
+                              {[
+                                dados.anoModelo || dados.anoFabricacao,
+                                dados.cor,
+                                dados.combustivel,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </p>
+                          </div>
+                        ) : (
+                          <p className="my-4 text-sm text-slate-600">
+                            Não conseguimos identificar o veículo agora. Você pode preencher os
+                            dados após entrar.
+                          </p>
+                        )}
+                        <label htmlFor="minimo" className="font-bold">
+                          Qual o mínimo que você aceitaria?
+                        </label>
+                        <input
+                          id="minimo"
+                          inputMode="numeric"
+                          className="mt-2 h-12 w-full rounded-xl border border-slate-300 px-4 text-lg font-semibold"
+                          placeholder="R$ 0,00"
+                          value={minimo}
+                          onChange={(e) =>
+                            setMinimo(maskMoeda(e.target.value.replace(/\D/g, "").slice(0, 11)))
+                          }
+                        />
+                        <p className="mt-2 flex gap-2 text-xs text-slate-600">
+                          <LockKeyhole size={15} />
+                          Valor privado. Se preferir, defina depois.
+                        </p>
+                      </>
+                    )
+                  ) : (
+                    <p className="mt-2 text-sm text-slate-600">
+                      Identificação automática pela placa.
+                    </p>
+                  )}
                 </div>
-                {["95.500", "99.200"].map((valor, i) => (
-                  <div
-                    key={valor}
-                    className={
-                      "mt-2 flex flex-wrap items-center gap-1 rounded-lg p-2 text-sm font-bold sm:gap-2 sm:p-3 sm:text-base " +
-                      (i ? "bg-teal-100" : "bg-slate-100")
-                    }
-                  >
-                    <Store size={19} />
-                    Loja {i ? "B" : "A"}
-                    <CheckCircle2 size={16} className="text-teal-700" />
-                    {i === 1 && (
-                      <span className="rounded-full bg-teal-200 px-2 py-1 text-xs max-[370px]:hidden">
-                        Melhor oferta
-                      </span>
-                    )}
-                    <strong className="ml-auto text-base sm:text-lg">R$ {valor}</strong>
+                <button
+                  disabled={isValidPlaca(placa) && dados === undefined}
+                  className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#14e4c0] px-3 py-3 font-bold hover:bg-teal-300 disabled:opacity-60"
+                >
+                  {dados === undefined ? "Identificar meu carro" : "Quero propostas de lojistas"}
+                  <ArrowRight size={20} />
+                </button>
+              </form>
+            </div>
+            <div className="relative min-h-[350px] overflow-hidden lg:min-h-[570px]">
+              <img
+                src="/vendedora.webp"
+                width="1254"
+                height="1254"
+                alt="Motorista olhando o celular ao lado do carro"
+                fetchPriority="high"
+                className="absolute inset-0 h-full w-full object-cover object-[center_25%]"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#051933]/80 to-transparent px-6 pb-6 pt-20 sm:px-10 sm:pb-10">
+                <div className="flex w-fit items-center gap-4 rounded-2xl bg-white/95 p-4 text-[#071637] shadow-lg">
+                  <ShieldCheck size={36} className="shrink-0 text-teal-700" />
+                  <div>
+                    <strong>Você decide se vende</strong>
+                    <p className="text-sm">Compare e recuse ofertas sem compromisso.</p>
                   </div>
-                ))}
+                </div>
               </div>
             </div>
           </div>
         </section>
-        <section className="mx-auto max-w-7xl px-5 py-12 text-center">
-          <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
-            Por que vender pelo Esse Já Foi?
-          </h2>
-          <div className="mt-9 grid gap-y-8 md:grid-cols-3 md:divide-x">
-            {vantagens.map(({ Icon, title, text }) => (
-              <article key={title} className="px-6">
-                <Icon className="mx-auto mb-4 text-teal-500" size={50} />
-                <h3 className="text-xl font-bold">{title}</h3>
-                <p className="mt-2 text-slate-600">{text}</p>
-              </article>
-            ))}
+        <section className="mx-auto grid max-w-7xl gap-8 px-6 py-12 md:grid-cols-3 md:py-16">
+          {vantagens.map(({ Icon, t, d }) => (
+            <article key={t} className="flex gap-4">
+              <span className="h-fit rounded-2xl bg-teal-50 p-3 text-teal-700">
+                <Icon size={26} />
+              </span>
+              <div>
+                <h2 className="text-xl font-bold">{t}</h2>
+                <p className="mt-2 leading-relaxed text-slate-600">{d}</p>
+              </div>
+            </article>
+          ))}
+        </section>
+        <section id="como" className="bg-[#f2f7f6]">
+          <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-12 lg:grid-cols-2 lg:gap-20 lg:py-20">
+            <img
+              src="/lojista.webp"
+              loading="lazy"
+              width="1254"
+              height="1254"
+              alt="Proprietária conversando com um lojista sobre a venda do carro"
+              className="aspect-[5/4] w-full rounded-[2rem] object-cover"
+            />
+            <div>
+              <p className="text-sm font-bold uppercase tracking-widest text-teal-700">
+                Como funciona
+              </p>
+              <h2 className="my-5 text-3xl font-extrabold tracking-tight md:text-4xl">
+                Da placa à proposta, com você no controle.
+              </h2>
+              {passos.map(({ Icon, t, d }) => (
+                <div key={t} className="flex gap-4 border-b border-slate-200 py-4">
+                  <Icon className="shrink-0 text-teal-700" />
+                  <div>
+                    <h3 className="font-bold">{t}</h3>
+                    <p className="mt-1 text-slate-600">{d}</p>
+                  </div>
+                </div>
+              ))}
+              <a
+                className="mt-6 inline-flex items-center gap-2 font-bold text-teal-800"
+                href="#inicio"
+              >
+                Começar pela placa <ArrowRight size={18} />
+              </a>
+            </div>
           </div>
         </section>
-        <section id="como" className="bg-slate-50 px-6 py-14">
-          <h2 className="text-center text-3xl font-extrabold">Como funciona</h2>
-          <ol className="mx-auto mt-8 grid max-w-5xl gap-6 md:grid-cols-3">
-            {[
-              "Crie sua conta e adicione os dados e as fotos do carro.",
-              "Acompanhe as propostas das lojas pelo painel.",
-              "Escolha a oferta e siga as orientações para concluir a venda.",
-            ].map((t, i) => (
-              <li key={t} className="flex gap-4">
-                <strong className="text-2xl text-teal-700">0{i + 1}</strong>
-                {t}
-              </li>
+        <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 py-14 md:grid-cols-2">
+          <div>
+            <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
+              E se nenhuma oferta agradar?
+            </h2>
+            <p className="mt-4 leading-relaxed text-slate-600">
+              Você pode recusar todas. No Esse Já Foi, a decisão é sua. Se uma proposta fizer
+              sentido, nossa equipe orienta você sobre documentação, pagamento e entrega.
+            </p>
+            <a
+              className="mt-5 inline-flex items-center gap-2 font-bold text-teal-800"
+              href="https://wa.me/5511924869798"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessagesSquare />
+              Falar com a equipe no WhatsApp
+            </a>
+          </div>
+          <div className="rounded-3xl bg-[#071c39] p-5 text-white md:p-8">
+            <p className="flex items-center gap-2 text-sm text-teal-200">
+              <ArrowLeftRight size={18} />
+              Exemplo ilustrativo de propostas
+            </p>
+            {["95.500", "99.200"].map((v, i) => (
+              <div
+                key={v}
+                className={
+                  "mt-4 flex items-center justify-between rounded-xl p-4 font-bold " +
+                  (i ? "bg-[#43efce] text-[#051933]" : "bg-white/10")
+                }
+              >
+                <span>Loja {i ? "B" : "A"}</span>
+                <span>R$ {v}</span>
+              </div>
             ))}
-          </ol>
-        </section>
-        <section className="mx-auto max-w-3xl px-6 pt-12 text-center">
-          <h2 className="text-3xl font-extrabold">Quem está por trás do Esse Já Foi?</h2>
-          <p className="mt-4 leading-relaxed text-slate-700">
-            O Esse Já Foi conecta proprietários de veículos a lojas e compradores profissionais.
-            Você compara as propostas no painel e decide se quer vender. Se aceitar, nossa equipe
-            orienta você sobre documentação, pagamento e entrega.
-          </p>
-          <p className="my-4 text-sm text-slate-600">CNPJ 68.780.970/0001-90</p>
-          <a
-            href="https://wa.me/5511924869798"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block rounded-xl border border-teal-700 px-5 py-3 font-bold text-teal-800"
-          >
-            Tirar dúvidas pelo WhatsApp
-          </a>
+            <p className="mt-4 text-sm text-slate-200">
+              Neste exemplo, a segunda loja ofereceu R$ 3.700 a mais.
+            </p>
+          </div>
         </section>
         <section id="faq" className="mx-auto max-w-3xl px-6 py-14">
           <h2 className="mb-6 text-center text-3xl font-extrabold">Dúvidas frequentes</h2>

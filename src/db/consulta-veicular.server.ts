@@ -852,6 +852,12 @@ export function mapearDesvalorizacaoFipe(payload: any) {
  * status "PROCESSANDO" enquanto aguarda o webhook; a tela acompanha apenas o banco.
  */
 export async function consultarDesvalorizacaoFipe(veiculoId: string, criadoPor?: string | null) {
+  const aprovados = await requireDb().execute(sql`
+    SELECT v.id FROM veiculos v JOIN profiles p ON p.id = COALESCE(v.perfil_id, v.vendedor_id)
+    WHERE v.id = ${veiculoId}::uuid AND p.status_compliance = 'APROVADO'
+      AND p.documento_crlv_status = 'APROVADO' AND v.status <> 'RASCUNHO'
+  `);
+  if (!aprovados.length) throw new Error("Conclua a análise documental do vendedor e do CRLV antes da consulta.");
   return iniciarConsultaRegistrada(DESVALORIZACAO_PRODUTO, { veiculoId, criadoPor });
 }
 

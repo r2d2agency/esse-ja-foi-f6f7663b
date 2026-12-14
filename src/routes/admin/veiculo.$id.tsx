@@ -204,6 +204,7 @@ function DetalheVeiculoAdminPage() {
   console.log("[DetalheVeiculoAdminPage] Veículo:", v);
   const historico = res.historico || [];
   const complianceAprovado = v.compliance_status === 'APROVADO';
+  const podeConsultarFipe = complianceAprovado && v.vendedor_documento_crlv_status === 'APROVADO' && v.status && v.status !== 'RASCUNHO';
   const contratoAssinado = v.contrato_status === 'ASSINADO';
   const vendedorVerificado = v.verificado === true || complianceAprovado;
   const complianceLabel = v.compliance_status
@@ -1197,8 +1198,8 @@ function DetalheVeiculoAdminPage() {
                               variant="outline"
                               className="h-7 text-[11px] font-bold"
                               onClick={buscarFipeConferi}
-                              disabled={buscandoFipeConferi}
-                              title="Busca o valor FIPE atual pela placa na Company Conferi"
+                              disabled={buscandoFipeConferi || !podeConsultarFipe}
+                              title={podeConsultarFipe ? "Consultar FIPE" : "Aguarde a aprovação documental e do CRLV"}
                             >
                               {buscandoFipeConferi ? "Buscando..." : "Buscar por placa"}
                             </Button>
