@@ -61,46 +61,16 @@ export function ConsentimentoCookies() {
   return (
     <>
       {mostrarBanner && (
-        <div className="fixed inset-x-0 bottom-0 z-[60] p-3 sm:p-5">
-          <div className="mx-auto flex max-w-5xl flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl shadow-slate-900/10 sm:p-6 lg:flex-row lg:items-center lg:gap-8">
-            <div className="flex-1">
-              <h2 className="text-base font-bold text-navy sm:text-lg">Sua privacidade importa</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-500">
-                Utilizamos cookies necessários para o funcionamento do Esse Já Foi e, com sua
-                autorização, cookies de análise e marketing para entender o uso do site e melhorar
-                sua experiência.{' '}
-                <Link
-                  to="/politica-de-cookies"
-                  className="font-semibold text-turquoise-dark underline underline-offset-4"
-                >
-                  Política de Cookies
-                </Link>
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row lg:shrink-0">
-              <Button
-                onClick={() => registrar(TODAS_ACEITAS)}
-                className="rounded-full bg-turquoise px-6 text-white hover:bg-turquoise-dark"
-              >
-                Aceitar todos
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => registrar(PREFERENCIAS_PADRAO)}
-                className="rounded-full border-navy px-6 text-navy hover:bg-navy/5"
-              >
-                Rejeitar não necessários
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => setModalAberto(true)}
-                className="rounded-full px-6 text-slate-600"
-              >
-                Gerenciar cookies
-              </Button>
+        <aside aria-label="Cookies" className="fixed inset-x-0 bottom-0 z-[60] p-2 sm:p-4">
+          <div className="mx-auto flex max-w-5xl flex-col gap-2 rounded-2xl border bg-white p-3 text-xs text-slate-700 shadow-xl sm:p-4 sm:text-sm lg:flex-row lg:items-center lg:gap-6">
+            <p className="flex-1">Usamos cookies essenciais e, com sua autorização, cookies de análise e marketing. <Link to="/politica-de-cookies" className="underline">Política de Cookies</Link></p>
+            <div className="flex items-center justify-between gap-1 font-semibold sm:gap-3">
+              <button className="min-h-10 flex-1 rounded-lg border border-teal-700 px-2 text-teal-800 sm:flex-none" onClick={() => registrar(PREFERENCIAS_PADRAO)}>Só essenciais</button>
+              <button className="min-h-10 px-1 underline" onClick={() => setModalAberto(true)}>Gerenciar</button>
+              <button className="min-h-10 flex-1 rounded-lg bg-teal-700 px-2 text-white sm:flex-none" onClick={() => registrar(TODAS_ACEITAS)}>Aceitar todos</button>
             </div>
           </div>
-        </div>
+        </aside>
       )}
 
       <Dialog open={modalAberto} onOpenChange={setModalAberto}>

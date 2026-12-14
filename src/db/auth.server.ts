@@ -102,7 +102,7 @@ export async function ensureAuthSchema(silent = true) {
     await db.execute(sql`
       DO $$ 
       BEGIN
-        -- O corpo de um DO $$ ... $$ é dollar-quoting: o texto é repassado
+        -- O corpo de um DO é dollar-quoting: o texto é repassado
         -- literal ao Postgres, então a aspa simples do SQL vale como está.
         -- Dobrá-la (''app_role'') produzia "syntax error at or near app_role".
         IF NOT EXISTS (SELECT 1 FROM pg_type t WHERE t.typname = 'app_role') THEN
@@ -179,7 +179,7 @@ export async function ensureAuthSchema(silent = true) {
       DO $$
       BEGIN
         -- Garante todas as colunas individualmente caso a tabela já exista.
-        -- O corpo do bloco DO é dollar-quoting ($$ ... $$): o Postgres recebe
+        -- O corpo do bloco DO é dollar-quoting: o Postgres recebe
         -- o texto literal, então a aspa simples do SQL vale como está.
         -- Dobrá-la (''PF'') produzia "syntax error at or near PF".
         IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'profiles' AND column_name = 'cpf') THEN

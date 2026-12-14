@@ -5,10 +5,10 @@ import { sql } from "drizzle-orm";
 import { RegraNegocioError } from "@/db/cadastro.server";
 
 const vendedorSchema = z.object({
-  nome: z.string().min(3, "Nome muito curto"),
+  nome: z.string().trim().min(3, "Nome muito curto"),
   email: z.string().email("E-mail inválido"),
-  password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres"),
-  whatsapp: z.string().optional().nullable(),
+  password: z.string().min(8).regex(/[a-zA-Z]/).regex(/[0-9]/),
+  whatsapp: z.string().refine(v => /^\d{10,11}$/.test(v.replace(/\D/g, ""))),
   cpf: z.string().optional().nullable(),
   cep: z.string().optional().nullable(),
   endereco: z.string().optional().nullable(),
@@ -57,14 +57,6 @@ export const cadastrarVendedorFn = createServerFn({ method: "POST" })
       const { issueToken } = await import("@/db/auth.server");
       const { definirSessao } = await import("@/lib/sessao.server");
       definirSessao(await issueToken(user.id));
-
-      // Dispara OTP para confirmação de cadastro
-      try {
-        const { gerarEnviarOTP } = await import("@/db/mail.server");
-        await gerarEnviarOTP(data.email.toLowerCase(), 'REGISTRATION');
-      } catch (mailErr) {
-        console.error("Erro ao enviar e-mail de boas-vindas/OTP:", mailErr);
-      }
 
       return { ok: true as const, user };
 

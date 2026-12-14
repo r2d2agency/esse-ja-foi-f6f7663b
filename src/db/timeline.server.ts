@@ -6,7 +6,7 @@ export async function ensureTimelineSchema() {
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS veiculo_timeline (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-      veiculo_id uuid NOT NULL REFERENCES veiculos.id ON DELETE CASCADE,
+      veiculo_id uuid NOT NULL REFERENCES veiculos(id) ON DELETE CASCADE,
       tipo text NOT NULL,
       descricao text NOT NULL,
       responsavel_id uuid REFERENCES profiles(id),

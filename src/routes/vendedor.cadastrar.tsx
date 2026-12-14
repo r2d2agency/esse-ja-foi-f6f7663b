@@ -1,3 +1,4 @@
+import { medirVenda, useMedirEntrada } from '@/lib/funil-vendedor';
 import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -42,7 +43,7 @@ export const Route = createFileRoute('/vendedor/cadastrar')({
 });
 
 const ETAPAS = ['Placa', 'Dados', 'Documentação', 'Condição', 'Fotos', 'Valor', 'Revisão'];
-const DRAFT_KEY = 'ejf_veiculo_rascunho';
+
 
 const FOTOS = obterFotosVeiculo('CARRO');
 
@@ -168,7 +169,9 @@ function desserializarObservacoes(obsRaw?: string | null): Partial<Estado> {
 
 function CadastrarVeiculo() {
   const { user } = useAuth();
+  const DRAFT_KEY = 'ejf_veiculo_rascunho:' + user?.id;
   const navigate = useNavigate();
+  useMedirEntrada('veiculo_iniciado');
   const search = useSearch({ from: '/vendedor/cadastrar' });
   const salvarVeiculo = useServerFn(cadastrarMeuVeiculoFn);
   const listar = useServerFn(listarMeusVeiculosFn);
@@ -276,12 +279,16 @@ function CadastrarVeiculo() {
 
     let veiculo = search.id ? lista.find((v: any) => v.id === search.id) : undefined;
 
+    const placaInicial = !hidratado.current && sessionStorage.getItem('ejf_placa');
     const bruto = localStorage.getItem(DRAFT_KEY);
     let draftLocal: (Partial<Estado> & { placa?: string }) | null = null;
     if (bruto) {
       try { draftLocal = JSON.parse(bruto); } catch { draftLocal = null; }
     }
 
+    if (!search.id && placaInicial && draftLocal?.placa?.replace(/[^A-Z0-9]/g, '') !== placaInicial) {
+      draftLocal = { placa: maskPlaca(placaInicial) };
+    }
     // Sem "?id=" na URL (ex.: o vendedor saiu e voltou por outro caminho), tenta reconectar
     // ao cadastro já existente pela placa do rascunho local. Sem isso, o formulário recomeçaria
     // "em branco" e o próximo autosave apagaria fotos e dados já salvos no banco.
@@ -335,7 +342,7 @@ function CadastrarVeiculo() {
       if (placa) setForm((f) => ({ ...f, placa: maskPlaca(placa) }));
     }
     hidratado.current = true;
-  }, [search.id, data]);
+  }, [search.id, data, DRAFT_KEY]);
 
   // O endereço do carro não é mais perguntado ao vendedor — usa o endereço já
   // cadastrado no perfil dele. Só preenche se ainda não veio de um veículo
@@ -365,7 +372,7 @@ function CadastrarVeiculo() {
       }
     }, 800);
     return () => clearTimeout(t);
-  }, [form]);
+  }, [form, DRAFT_KEY]);
 
   // Sincroniza o rascunho inteiro com o banco para não perder dados entre etapas.
   useEffect(() => {
@@ -500,6 +507,7 @@ function CadastrarVeiculo() {
       }
 
       localStorage.removeItem(DRAFT_KEY);
+      medirVenda('veiculo_enviado');
       sessionStorage.removeItem('ejf_placa');
       setEnviado(true);
       window.scrollTo(0, 0);
@@ -584,7 +592,7 @@ function CadastrarVeiculo() {
                 <Label className="text-xs font-black text-slate-400 uppercase tracking-widest">Placa do Veículo</Label>
                 <Input
                   value={form.placa}
-                  onChange={(e) => { set({ placa: maskPlaca(e.target.value) }); setBuscaFeita(false); }}
+                  onChange={(e) => { sessionStorage.removeItem('ejf_placa'); set({ placa: maskPlaca(e.target.value) }); setBuscaFeita(false); }}
                   placeholder="ABC1D23"
                   aria-label="Placa"
                   className="h-14 w-full rounded-xl text-2xl font-black uppercase tracking-[0.2em] text-center"

@@ -1,3 +1,4 @@
+import { medirVenda } from "@/lib/funil-vendedor";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -115,7 +116,7 @@ const FAQ = [
   {
     pergunta: "O que preciso para começar?",
     resposta:
-      "Informe a placa, crie sua conta e confirme seu e-mail. Depois, complete os dados do veículo e envie as fotos pelo painel.",
+      "Informe a placa, seu nome, WhatsApp, e-mail e senha. Você entra direto no cadastro do veículo. Antes do envio final, complete seu perfil e os documentos.",
   },
   {
     pergunta: "Sou obrigado a aceitar uma proposta?",
@@ -199,18 +200,18 @@ function LandingPage() {
       <main>
         <section id="inicio" className="overflow-hidden bg-[#03112a] text-white">
           <div className="mx-auto grid max-w-[1480px] items-center px-[4%] pb-9 lg:grid-cols-2 lg:pb-0">
-            <div className="relative z-[1] mx-auto max-w-2xl pt-9 lg:py-16">
+            <div className="relative z-[1] mx-auto max-w-2xl pt-5 lg:py-16">
               <h1 className="text-[clamp(1.75rem,8.4vw,3.9rem)] font-extrabold leading-[1.07] tracking-[-0.045em] lg:text-[min(4.45vw,4.15rem)]">
                 Faça as lojas
                 <br /> disputarem a compra <br />
                 <span className="text-[#00f0c7]">do seu carro.</span>
               </h1>
-              <p className="mt-5 max-w-xl text-lg leading-snug text-slate-100 xl:text-2xl">
+              <p className="mt-4 max-w-xl text-base md:text-lg leading-snug text-slate-100 xl:text-2xl">
                 Cadastre uma vez, receba ofertas de compradores verificados e escolha a melhor
                 proposta.
               </p>
               <form
-                className="mt-7 lg:mr-8"
+                className="mt-5 lg:mr-8"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!isValidPlaca(placa)) {
@@ -218,6 +219,7 @@ function LandingPage() {
                     return;
                   }
                   sessionStorage.setItem("ejf_placa", placa);
+                  medirVenda("placa_informada");
                   navigate({ to: user?.role === "vendedor" ? "/vendedor/cadastrar" : "/cadastro" });
                 }}
               >
@@ -255,7 +257,7 @@ function LandingPage() {
                 ))}
               </div>
             </div>
-            <div className="mx-auto w-full max-w-2xl lg:py-10">
+            <div className="mx-auto flex w-full max-w-2xl flex-col-reverse lg:block lg:py-10">
               <img
                 src="/civic.webp"
                 alt="Honda Civic prata"
@@ -264,16 +266,16 @@ function LandingPage() {
                 fetchPriority="high"
                 className="w-full [mask-image:radial-gradient(ellipse_68%_64%,black_65%,transparent_100%)]"
               />
-              <div className="relative mx-auto -mt-[9%] max-w-lg rounded-2xl bg-white p-4 text-[#071637] shadow-xl lg:mr-0">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-1">
-                  <strong className="text-lg xl:text-xl">Propostas recebidas</strong>
+              <div className="relative mx-auto mt-5 w-full max-w-lg rounded-2xl bg-white p-3 lg:-mt-[9%] lg:p-4 text-[#071637] shadow-xl lg:mr-0">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-1">
+                  <strong className="text-base xl:text-xl">Propostas recebidas</strong>
                   <small className="text-slate-600">Exemplo ilustrativo</small>
                 </div>
                 {["95.500", "99.200"].map((valor, i) => (
                   <div
                     key={valor}
                     className={
-                      "mt-2 flex flex-wrap items-center gap-2 rounded-lg p-3 font-bold " +
+                      "mt-2 flex flex-wrap items-center gap-1 rounded-lg p-2 text-sm font-bold sm:gap-2 sm:p-3 sm:text-base " +
                       (i ? "bg-teal-100" : "bg-slate-100")
                     }
                   >
@@ -281,11 +283,11 @@ function LandingPage() {
                     Loja {i ? "B" : "A"}
                     <CheckCircle2 size={16} className="text-teal-700" />
                     {i === 1 && (
-                      <span className="rounded-full bg-teal-200 px-2 py-1 text-xs max-sm:order-last">
+                      <span className="rounded-full bg-teal-200 px-2 py-1 text-xs max-[370px]:hidden">
                         Melhor oferta
                       </span>
                     )}
-                    <strong className="ml-auto text-lg">R$ {valor}</strong>
+                    <strong className="ml-auto text-base sm:text-lg">R$ {valor}</strong>
                   </div>
                 ))}
               </div>
@@ -320,6 +322,23 @@ function LandingPage() {
               </li>
             ))}
           </ol>
+        </section>
+        <section className="mx-auto max-w-3xl px-6 pt-12 text-center">
+          <h2 className="text-3xl font-extrabold">Quem está por trás do Esse Já Foi?</h2>
+          <p className="mt-4 leading-relaxed text-slate-700">
+            O Esse Já Foi conecta proprietários de veículos a lojas e compradores profissionais.
+            Você compara as propostas no painel e decide se quer vender. Se aceitar, nossa equipe
+            orienta você sobre documentação, pagamento e entrega.
+          </p>
+          <p className="my-4 text-sm text-slate-600">CNPJ 68.780.970/0001-90</p>
+          <a
+            href="https://wa.me/5511924869798"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block rounded-xl border border-teal-700 px-5 py-3 font-bold text-teal-800"
+          >
+            Tirar dúvidas pelo WhatsApp
+          </a>
         </section>
         <section id="faq" className="mx-auto max-w-3xl px-6 py-14">
           <h2 className="mb-6 text-center text-3xl font-extrabold">Dúvidas frequentes</h2>

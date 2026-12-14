@@ -157,10 +157,10 @@ BEGIN
       (cat_id, 'Quais equipamentos estão presentes?', 'Marcar todos que existem no veículo', 'CHECKBOX_MULTIPLO',
         '[{"valor":"AIRBAG_DUPLOS","label":"Airbag duplo"},{"valor":"ABS","label":"Freios ABS"},{"valor":"AR_QUENTE","label":"Ar quente"},{"valor":"AR_CONDICIONADO","label":"Ar condicionado"},{"valor":"DIRECAO_HIDRAULICA","label":"Direção hidráulica"},{"valor":"DIRECAO_ELETRICA","label":"Direção elétrica"},{"valor":"TRAVA_ELETRICA","label":"Travas elétricas"},{"valor":"VIDROS_ELETRICOS","label":"Vidros elétricos"},{"valor":"MULTIMIDIA","label":"Multimídia / rádio"},{"valor":"CAMERA_RE","label":"Câmera de ré"},{"valor":"SENSOR_RE","label":"Sensor de ré"},{"valor":"RODAS_LIGA","label":"Rodas liga-leve"},{"valor":"TETO_SOLAR","label":"Teto solar"},{"valor":"BANCOS_COURO","label":"Bancos de couro"}]'::jsonb,
         true, false, true, 1),
-      (cat_id, 'Chave Reserva', 'Possui segunda cópia da chave?', 'CONFORMIDADE', true, true, true, 2),
-      (cat_id, 'Manual do Proprietário', 'Documentação do veículo', 'CONFORMIDADE', false, false, true, 3),
-      (cat_id, 'Extintor', 'Prazo de validade e lacre', 'CONFORMIDADE', true, true, true, 4),
-      (cat_id, 'Triângulo + Macaco', 'Itens de segurança obrigatórios', 'CONFORMIDADE', true, true, true, 5);
+      (cat_id, 'Chave Reserva', 'Possui segunda cópia da chave?', 'CONFORMIDADE', NULL, true, true, true, 2),
+      (cat_id, 'Manual do Proprietário', 'Documentação do veículo', 'CONFORMIDADE', NULL, false, false, true, 3),
+      (cat_id, 'Extintor', 'Prazo de validade e lacre', 'CONFORMIDADE', NULL, true, true, true, 4),
+      (cat_id, 'Triângulo + Macaco', 'Itens de segurança obrigatórios', 'CONFORMIDADE', NULL, true, true, true, 5);
 
     -- 8) Documentos
     INSERT INTO vistorias_checklist_categorias (nome, descricao, ordem) VALUES
