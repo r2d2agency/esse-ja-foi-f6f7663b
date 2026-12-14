@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth, type User } from "@/hooks/use-auth";
 import { formatCPF, formatPhone } from "@/lib/utils";
-import { isValidCPF, formatPlaca } from "@/lib/validators";
+import { isValidCPF, normalizePlaca, isValidPlaca } from "@/lib/validators";
 import { LogoEsf } from "@/components/shared/LogoEsf";
 import heroCar from "@/assets/hero-car.jpg";
 
@@ -22,7 +22,10 @@ export const Route = createFileRoute("/cadastro")({
           "Crie sua conta para acompanhar todo o processo de avaliação e venda do seu veículo na plataforma ESSE JÁ FOI.",
       },
       { property: "og:title", content: "Comece a vender seu carro — ESSE JÁ FOI" },
-      { property: "og:description", content: "Cadastro rápido, sem compromisso e com acompanhamento completo." },
+      {
+        property: "og:description",
+        content: "Cadastro rápido, sem compromisso e com acompanhamento completo.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -30,7 +33,12 @@ export const Route = createFileRoute("/cadastro")({
   component: CriarConta,
 });
 
-type Erros = Partial<Record<"nome" | "cpf" | "whatsapp" | "email" | "password" | "confirm" | "termos", string>>;
+type Erros = Partial<
+  Record<
+    "nome" | "cpf" | "whatsapp" | "email" | "password" | "confirm" | "placa" | "termos",
+    string
+  >
+>;
 
 function CriarConta() {
   const navigate = useNavigate();
@@ -42,7 +50,7 @@ function CriarConta() {
   const [termos, setTermos] = useState(false);
   const [codigo, setCodigo] = useState("");
   const [contador, setContador] = useState(30);
-  const [sessao, setSessao] = useState<{ user: any } | null>(null);
+  const [sessao, setSessao] = useState<{ user: User } | null>(null);
   const [form, setForm] = useState({
     nome: "",
     cpf: "",
@@ -78,6 +86,7 @@ function CriarConta() {
     if (!senhaOk.tamanho || !senhaOk.letra || !senhaOk.numero)
       e.password = "A senha precisa ter 8 caracteres, uma letra e um número.";
     if (form.confirm !== form.password) e.confirm = "As senhas não são iguais.";
+    if (placa && !isValidPlaca(placa)) e.placa = "Use ABC1234 ou ABC1D23.";
     if (!termos) e.termos = "É preciso aceitar os termos para continuar.";
     setErros(e);
     return Object.keys(e).length === 0;
@@ -111,6 +120,7 @@ function CriarConta() {
       // O servidor já gravou o cookie de sessão; nada de token no navegador.
       setSessao({ user: result.user });
       if (placa) sessionStorage.setItem("ejf_placa", placa);
+      else sessionStorage.removeItem("ejf_placa");
       setContador(30);
       setEtapa("codigo");
     } catch {
@@ -139,7 +149,7 @@ function CriarConta() {
 
       const { user } = sessao;
       login({
-        user: { id: user.id, nome: user.nome, email: user.email, role: user.role as any },
+        user: { id: user.id, nome: user.nome, email: user.email, role: user.role },
       });
       setEtapa("sucesso");
       setTimeout(() => navigate({ to: "/vendedor/boas-vindas" }), 1200);
@@ -168,12 +178,11 @@ function CriarConta() {
     }
   };
 
-
   const campo = (
     key: keyof typeof form,
     placeholder: string,
     props: React.ComponentProps<typeof Input> = {},
-    mask?: (v: string) => string
+    mask?: (v: string) => string,
   ) => {
     const { type, ...resto } = props;
     const Campo = type === "password" ? PasswordInput : Input;
@@ -184,7 +193,9 @@ function CriarConta() {
           aria-label={placeholder}
           className="h-14 rounded-xl border-slate-200 text-base"
           value={form[key]}
-          onChange={(e) => setForm({ ...form, [key]: mask ? mask(e.target.value) : e.target.value })}
+          onChange={(e) =>
+            setForm({ ...form, [key]: mask ? mask(e.target.value) : e.target.value })
+          }
           {...(type && type !== "password" ? { type } : {})}
           {...resto}
         />
@@ -210,37 +221,36 @@ function CriarConta() {
                 Crie sua conta para acompanhar todo o processo de avaliação e venda do seu veículo.
               </p>
 
-              {placa ? (
-                <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-                    Veículo informado
-                  </p>
-                  <p className="mt-1 text-lg font-bold uppercase tracking-[0.2em] text-slate-900">{placa}</p>
-                </div>
-              ) : null}
-
               <form onSubmit={handleSubmit} className="mt-8 space-y-4">
+                <label className="block text-sm font-medium">
+                  Placa do veículo (opcional)
+                  <Input
+                    className="mt-1 h-14 rounded-xl"
+                    value={placa}
+                    onChange={(e) => {
+                      setPlaca(normalizePlaca(e.target.value).slice(0, 7));
+                      setErros({ ...erros, placa: undefined });
+                    }}
+                  />
+                  {erros.placa && (
+                    <span role="alert" className="text-rose-600">
+                      {erros.placa}
+                    </span>
+                  )}
+                </label>
                 {campo("nome", "Nome completo")}
                 {campo("cpf", "CPF", { inputMode: "numeric" }, formatCPF)}
                 {campo("whatsapp", "WhatsApp", { inputMode: "tel" }, formatPhone)}
                 {campo("email", "E-mail", { type: "email" })}
                 {campo("password", "Senha", { type: "password" })}
                 <ul className="space-y-1 text-xs text-slate-500">
-                  <li className={senhaOk.tamanho ? "text-teal-700" : ""}>• mínimo de 8 caracteres</li>
+                  <li className={senhaOk.tamanho ? "text-teal-700" : ""}>
+                    • mínimo de 8 caracteres
+                  </li>
                   <li className={senhaOk.letra ? "text-teal-700" : ""}>• pelo menos uma letra</li>
                   <li className={senhaOk.numero ? "text-teal-700" : ""}>• pelo menos um número</li>
                 </ul>
                 {campo("confirm", "Confirmar senha", { type: "password" })}
-
-                {!placa && (
-                  <Input
-                    placeholder="Placa do veículo (opcional)"
-                    aria-label="Placa do veículo"
-                    className="h-14 rounded-xl border-slate-200 text-base uppercase"
-                    value={placa}
-                    onChange={(e) => setPlaca(formatPlaca(e.target.value))}
-                  />
-                )}
 
                 <div className="flex items-start gap-3 pt-2">
                   <Checkbox
@@ -266,7 +276,10 @@ function CriarConta() {
 
               <p className="mt-6 text-center text-sm text-slate-500">
                 Já possui cadastro?{" "}
-                <Link to="/login" className="font-semibold text-teal-700 underline-offset-4 hover:underline">
+                <Link
+                  to="/login"
+                  className="font-semibold text-teal-700 underline-offset-4 hover:underline"
+                >
                   Entrar
                 </Link>
               </p>
@@ -275,11 +288,12 @@ function CriarConta() {
 
           {etapa === "codigo" && (
             <div className="animate-in fade-in duration-300">
-              <h1 className="text-3xl font-black leading-tight tracking-tight">Confirme seu e-mail</h1>
+              <h1 className="text-3xl font-black leading-tight tracking-tight">
+                Confirme seu e-mail
+              </h1>
               <p className="mt-3 text-slate-500">
                 Enviamos um código para <strong className="text-slate-800">{form.email}</strong>.
               </p>
-
 
               <Input
                 value={codigo}
@@ -306,7 +320,6 @@ function CriarConta() {
               >
                 {contador > 0 ? `Reenviar código em ${contador}s` : "Reenviar código"}
               </button>
-
             </div>
           )}
 
